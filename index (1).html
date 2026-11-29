@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm working tool, like a well-kept appointment ledger
+   IDEA: an agenda book — hanging times in the margin, ruled lines
+   PICTURE: the day's list itself, big serif times on the left
+   COLOUR and TYPE: white, ink, deep teal; red only for what is late. Libre Caslon + Inter
+   LAYOUT: sticky bar with tabs; working list first, upcoming in a side column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5d636a,#94a3a5);--rule:light-dark(#e2e5e7,#223130);--card:light-dark(#f6f7f7,#121d1f);--teal:light-dark(#0b5d63,#5cc3c9);--tbg:light-dark(#e6f0f0,#12292b);--red:light-dark(#b3261e,#ff8a80);--rbg:light-dark(#fbeceb,#2c1716);--amb:light-dark(#8a5a00,#e8b75c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:14px max(4vw,16px) 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
+h1{font:700 22px/1.1 'Libre Caslon Text',Georgia,serif;margin:0}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:1240px;margin:8px auto 0}
+nav a{flex:none;padding:10px 14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:2px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--teal)}
+#nr{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--red);color:var(--bg);font-size:12px;text-align:center}#nr:empty{display:none}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 72px}
+h2{font:400 clamp(28px,4vw,40px)/1.08 'Libre Caslon Text',Georgia,serif;margin:0;text-wrap:balance}
+h3{font:600 15px/1.3 Inter,sans-serif;margin:28px 0 4px;padding-bottom:8px;border-bottom:1px solid var(--ink)}
+h3.bad{color:var(--red);border-color:var(--red)}.cnt{color:var(--mut);font-weight:400;margin-left:4px}
+.sub{color:var(--mut);margin:6px 0 0}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}.btn.del{color:var(--red);margin-right:auto}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin:20px 0 8px}
+.stat{padding:14px 12px 14px 0}.stat b{display:block;font:400 clamp(28px,4vw,40px)/1 'Libre Caslon Text',Georgia,serif}.stat span{color:var(--mut);font-size:14px}.stat.bad b{color:var(--red)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:48px}
+.ev{display:grid;grid-template-columns:68px 26px minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:start}
+.ev .t{font:400 19px/1.3 'Libre Caslon Text',Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev.late .t{color:var(--red)}
+.chk{width:20px;height:20px;margin:4px 0 0;accent-color:var(--teal);cursor:pointer}
+.bd{all:unset;display:block;cursor:pointer;border-radius:4px}.bd:focus-visible{outline:2px solid var(--teal)}
+.ti{display:block;font-weight:600}.ev.done .ti{text-decoration:line-through;color:var(--mut)}
+.meta{display:block;color:var(--mut);font-size:14px}.nt{display:block;font-size:14px;margin-top:4px;white-space:pre-wrap}
+.tag{display:inline-block;font-size:12.5px;padding:0 8px;border-radius:99px;background:var(--tbg);color:var(--teal);margin-right:6px;font-weight:500}
+.tag.ret{background:var(--rbg);color:var(--red)}
+.acts{grid-column:3;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.day{margin-top:18px}.dh{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--ink);font-weight:600}
+.day.today .dh{color:var(--teal);border-color:var(--teal)}
+.add{margin-left:auto;background:none;border:0;color:var(--teal);font:500 14px Inter,sans-serif;cursor:pointer;min-height:36px}
+.empty{color:var(--mut);padding:12px 0}
+.welcome{background:var(--card);border-radius:12px;padding:20px;margin:16px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--rule);background:none;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px}
+textarea{resize:vertical}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;font-size:14px;color:var(--mut);padding:8px 12px 8px 0;border-bottom:1px solid var(--ink)}
+td{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
+.nw{white-space:nowrap}
+.st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}
+.st-1::before{background:var(--amb)}.st-2::before{background:var(--teal)}.st-3{color:var(--mut)}
+.ov{position:fixed;inset:0;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;background:rgb(0 0 0/.45)}
+.ov.open{display:flex}
+.modal{width:min(600px,100%);background:var(--bg);border-radius:14px;padding:24px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.modal h2{font-size:28px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:16px}
+.f label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.w{grid-column:1/-1}
+.f .ck{display:flex;align-items:center;gap:8px;color:var(--ink)}.f .ck input{width:20px;min-height:20px;accent-color:var(--teal)}
+.mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+.dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:16px 0 0}.dl dt{color:var(--mut)}.dl dd{margin:0;overflow-wrap:anywhere}
+.hrow{display:flex;gap:8px;margin:10px 0}.hist{list-style:none;padding:0;margin:0}.hist li{padding:8px 0;border-bottom:1px solid var(--rule)}.hist .nw{color:var(--mut);margin-right:8px;font-size:14px}
+#note{font-size:13px;color:var(--mut)}#note.bad{color:var(--red)}
+@media(max-width:760px){.cols{grid-template-columns:1fr;gap:0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.f{grid-template-columns:1fr}.ev{grid-template-columns:58px 24px minmax(0,1fr)}.ev .t{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.ov.open .modal{animation:up .18s ease-out}@keyframes up{from{transform:translateY(10px);opacity:0}}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<script>
+/* ===== CONFIGURAÇÃO =====
+   Cole aqui os dados do seu projeto Supabase (Project Settings → API Keys / Data API).
+   Se deixar em branco, a página pede esses dados na primeira vez que abrir. */
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
+<header><div class="top"><h1>Meu CRM</h1><div class="row"><span id="note"></span><button class="btn sm" id="bk" hidden>Backup</button><button class="btn sm" id="out" hidden>Sair</button></div></div>
+<nav><a href="#hoje">Hoje</a><a href="#agenda">Agenda</a><a href="#retornos">Retornos<span id="nr"></span></a><a href="#clientes">Clientes</a></nav></header>
+<main id="main"></main>
+<div class="ov" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true"></div></div>
+<script>
+{
+const TIPOS=['Reunião','Ligação','Visita','Retorno','Tarefa','Outro'];
+const STATUS=['Lead','Em negociação','Cliente','Inativo'];
+const S={items:[],col:null,view:'hoje',wk:0,cf:'Todos',q:'',tf:'Todos'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=()=>iso(new Date());
+const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fDay=s=>cap(new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+const fShort=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','').replace(' de ',' '):'';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const brl=v=>v?Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
+const cls=()=>S.items.filter(i=>i.k==='cli').sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));
+const evs=()=>S.items.filter(i=>i.k==='evt').sort((a,b)=>((a.data||'')+(a.hora||'99')).localeCompare((b.data||'')+(b.hora||'99')));
+const byId=id=>S.items.find(i=>i.id===id);
+const cname=id=>{const c=byId(id);return c?c.nome:''};
+const ov=$('#ov'),md=$('#md');
+
+const TB='crm_itens';
+let sb=null;
+function note(m,bad){const n=$('#note');n.textContent=m||'';n.className=bad?'bad':''}
+
+async function load(){if(!sb||!S.uid)return;const all=[];
+  for(let i=0;;i+=1000){const {data,error}=await sb.from(TB).select('id,k,body').range(i,i+999);
+    if(error){note('Não foi possível carregar seus dados ('+error.message+').',1);return}
+    all.push(...data);if(data.length<1000)break}
+  S.items=all.map(r=>({...(r.body||{}),id:r.id,k:r.k}));note('');if(!ov.classList.contains('open')||!md.querySelector('form'))render()}
+async function put(o){o=JSON.parse(JSON.stringify(o));o.upd=Date.now();
+  const i=S.items.findIndex(x=>x.id===o.id);if(i<0)S.items.push(o);else S.items[i]=o;render();
+  const {id,k,...body}=o;
+  const {error}=await sb.from(TB).upsert({user_id:S.uid,id,k,body,upd:new Date().toISOString()},{onConflict:'user_id,id'});
+  if(error)note('Não foi possível salvar ('+error.message+').',1)}
+async function rm(id){S.items=S.items.filter(x=>x.id!==id);render();
+  const {error}=await sb.from(TB).delete().eq('id',id);if(error)note('Não foi possível excluir ('+error.message+').',1)}
+async function logHist(cid,t){const c=byId(cid);if(c)await put({...c,hist:[...(c.hist||[]),{d:TODAY(),t}]})}
+async function toggle(id,on){const e=byId(id);if(!e)return;await put({...e,feito:on});
+  if(on&&e.cli)await logHist(e.cli,e.tipo+' concluído: '+e.titulo);
+  if(md.dataset.cli)openCli(md.dataset.cli)}
+async function snooze(id,n){const e=byId(id);if(!e)return;const t=TODAY();await put({...e,data:addD(e.data<t?t:e.data,n)})}
+
+function evRow(e,o={}){const t=TODAY(),late=!e.feito&&e.data<t;
+  const meta=[o.date&&e.hora?e.hora:'',e.cli?cname(e.cli):'',e.local||'',e.dur?e.dur+' min':''].filter(Boolean).map(esc).join(' · ');
+  return `<div class="ev${e.feito?' done':''}${late?' late':''}"><div class="t">${esc(o.date?fShort(e.data):(e.hora||'Dia'))}</div>
+  <input type="checkbox" class="chk" data-done="${esc(e.id)}"${e.feito?' checked':''} aria-label="Marcar como concluído">
+  <button class="bd" data-ev="${esc(e.id)}"><span class="ti">${esc(e.titulo)}</span><span class="meta"><span class="tag${e.tipo==='Retorno'?' ret':''}">${esc(e.tipo)}</span>${meta}</span>${e.notas?`<span class="nt">${esc(e.notas)}</span>`:''}</button>
+  ${o.acts&&!e.feito?`<div class="acts"><button class="btn sm" data-snooze="${esc(e.id)}" data-n="1">Adiar 1 dia</button><button class="btn sm" data-snooze="${esc(e.id)}" data-n="7">Adiar 1 semana</button></div>`:''}</div>`}
+const empty=m=>`<div class="empty">${m}</div>`;
+
+function vHoje(){const t=TODAY(),E=evs(),late=E.filter(e=>!e.feito&&e.data<t),hj=E.filter(e=>e.data===t),nx=E.filter(e=>!e.feito&&e.data>t&&e.data<=addD(t,7));
+  const pend=hj.filter(e=>!e.feito).length,ativos=cls().filter(c=>c.status!=='Inativo').length;
+  return `<div class="toolbar"><div><h2>${esc(fDay(t))}</h2><p class="sub">${pend?`Você tem ${pend} ${pend>1?'itens pendentes':'item pendente'} hoje.`:'Nada pendente para hoje.'}</p></div>
+  <div class="row"><button class="btn pri" data-new="evt">Novo compromisso</button><button class="btn" data-new="ret">Agendar retorno</button><button class="btn" data-new="cli">Novo cliente</button></div></div>
+  <div class="stats"><div class="stat${late.length?' bad':''}"><b>${late.length}</b><span>atrasados</span></div><div class="stat"><b>${pend}</b><span>pendentes hoje</span></div><div class="stat"><b>${nx.length}</b><span>nos próximos 7 dias</span></div><div class="stat"><b>${ativos}</b><span>clientes ativos</span></div></div>
+  ${S.items.length?'':`<div class="welcome"><strong>Comece por aqui.</strong> Cadastre seus clientes e depois agende compromissos e retornos ligados a eles. Tudo que você concluir fica registrado no histórico do cliente. Já usava a versão no Claude? Lá, clique em Backup, copie, e cole aqui em Backup → Restaurar.</div>`}
+  <div class="cols"><section>${late.length?`<h3 class="bad">Atrasados <span class="cnt">${late.length}</span></h3>${late.map(e=>evRow(e,{date:1,acts:1})).join('')}`:''}
+  <h3>Hoje</h3>${hj.length?hj.map(e=>evRow(e,{acts:e.tipo==='Retorno'})).join(''):empty('Nada agendado para hoje.')}</section>
+  <section><h3>Próximos 7 dias</h3>${nx.length?nx.map(e=>evRow(e,{date:1})).join(''):empty('Semana livre por enquanto.')}</section></div>`}
+
+function vAgenda(){const t=TODAY(),dow=(new Date(t+'T12:00:00').getDay()+6)%7,st=addD(t,S.wk*7-dow),days=[...Array(7)].map((_,i)=>addD(st,i));
+  const E=evs().filter(e=>S.tf==='Todos'||e.tipo===S.tf);
+  return `<div class="toolbar"><div class="row"><button class="btn sm" data-wk="-1" aria-label="Semana anterior">‹</button><button class="btn sm" data-wk="0">Esta semana</button><button class="btn sm" data-wk="1" aria-label="Próxima semana">›</button><strong class="nw">${esc(fShort(days[0]))} – ${esc(fShort(days[6]))}</strong></div>
+  <div class="row"><select id="tf" aria-label="Filtrar por tipo" style="width:auto">${['Todos',...TIPOS].map(x=>`<option${x===S.tf?' selected':''}>${x}</option>`).join('')}</select><button class="btn pri" data-new="evt">Novo compromisso</button></div></div>
+  ${days.map(d=>{const L=E.filter(e=>e.data===d);return `<div class="day${d===t?' today':''}"><div class="dh">${esc(fDay(d))}<button class="add" data-new="evt" data-date="${d}">+ adicionar</button></div>${L.length?L.map(e=>evRow(e)).join(''):'<div class="empty">Livre</div>'}</div>`}).join('')}`}
+
+function vRet(){const t=TODAY(),R=evs().filter(e=>e.tipo==='Retorno'),late=R.filter(e=>!e.feito&&e.data<t),hj=R.filter(e=>!e.feito&&e.data===t),nx=R.filter(e=>!e.feito&&e.data>t),dn=R.filter(e=>e.feito).reverse().slice(0,15);
+  const sec=(h,L,o,m,bad)=>`<h3${bad&&L.length?' class="bad"':''}>${h} <span class="cnt">${L.length}</span></h3>${L.length?L.map(e=>evRow(e,o)).join(''):empty(m)}`;
+  return `<div class="toolbar"><div><h2>Retornos</h2><p class="sub">Quem você precisa contatar de volta, e quando.</p></div><button class="btn pri" data-new="ret">Agendar retorno</button></div>
+  ${sec('Atrasados',late,{date:1,acts:1},'Nenhum retorno atrasado.',1)}${sec('Hoje',hj,{acts:1},'Nenhum retorno para hoje.')}${sec('Próximos',nx,{date:1,acts:1},'Nenhum retorno agendado.')}${dn.length?sec('Concluídos recentemente',dn,{date:1},''):''}`}
+
+function vCli(){const C=cls(),cnt=s=>s==='Todos'?C.length:C.filter(c=>c.status===s).length;
+  return `<div class="toolbar"><h2>Clientes</h2><button class="btn pri" data-new="cli">Novo cliente</button></div>
+  <div class="toolbar"><input id="q" type="search" placeholder="Buscar por nome, empresa, e-mail ou telefone" value="${esc(S.q)}" style="max-width:420px">
+  <div class="chips">${['Todos',...STATUS].map(s=>`<button class="chip${S.cf===s?' on':''}" data-chip="${esc(s)}">${esc(s)} · ${cnt(s)}</button>`).join('')}</div></div><div id="cl"></div>`}
+function fillCli(){const el=$('#cl');if(!el)return;const C=cls(),q=S.q.toLowerCase(),t=TODAY(),E=evs();
+  const L=C.filter(c=>(S.cf==='Todos'||c.status===S.cf)&&(!q||[c.nome,c.empresa,c.email,c.tel].join(' ').toLowerCase().includes(q)));
+  const next=id=>E.find(e=>e.cli===id&&!e.feito&&e.data>=t),last=c=>{const h=c.hist||[];return h.length?h[h.length-1].d:''};
+  el.innerHTML=L.length?`<table class="stack"><thead><tr><th>Nome</th><th>Status</th><th>Contato</th><th>Próximo compromisso</th><th>Último contato</th></tr></thead><tbody>${L.map(c=>{const n=next(c.id);return `<tr data-cli="${esc(c.id)}" tabindex="0">
+  <td><strong>${esc(c.nome)}</strong>${c.empresa?`<span class="meta">${esc(c.empresa)}</span>`:''}</td><td><span class="st st-${STATUS.indexOf(c.status)}">${esc(c.status)}</span></td>
+  <td>${esc(c.tel||'')}${c.email?`<span class="meta">${esc(c.email)}</span>`:''}</td><td>${n?esc(fShort(n.data)+' · '+n.titulo):'—'}</td><td class="nw">${esc(fShort(last(c))||'—')}</td></tr>`}).join('')}</tbody></table>`
+  :empty(C.length?'Nenhum cliente encontrado com esse filtro.':'Nenhum cliente ainda. Cadastre o primeiro em “Novo cliente”.')}
+
+const VIEWS={hoje:vHoje,agenda:vAgenda,retornos:vRet,clientes:vCli};
+function render(){if(!S.uid)return;const v=VIEWS[S.view]?S.view:'hoje',t=TODAY();
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  $('#nr').textContent=evs().filter(e=>!e.feito&&e.data<=t&&e.tipo==='Retorno').length||'';
+  const f=document.activeElement&&document.activeElement.id==='q';
+  $('#main').innerHTML=VIEWS[v]();if(v==='clientes'){fillCli();if(f){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+
+function openM(html,focus=true){md.dataset.cli='';md.innerHTML=html;ov.classList.add('open');if(focus){const f=md.querySelector('input:not([type=checkbox]),select,textarea');f&&f.focus()}}
+function closeM(){ov.classList.remove('open');md.innerHTML='';md.dataset.cli=''}
+
+function openEv(id,pre={}){const e=id?byId(id):{k:'evt',id:uid('e'),tipo:'Reunião',data:TODAY(),hora:'',dur:'',feito:false,...pre};if(!e)return;const ret=e.tipo==='Retorno';
+  openM(`<h2>${id?'Editar compromisso':ret?'Agendar retorno':'Novo compromisso'}</h2><form id="fe" class="f">
+  <label class="w">Título<input name="titulo" required value="${esc(e.titulo||'')}" placeholder="${ret?'Ex.: Retornar sobre a proposta':'Ex.: Reunião de apresentação'}"></label>
+  <label>Tipo<select name="tipo">${TIPOS.map(x=>`<option${x===e.tipo?' selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Cliente<select name="cli"><option value="">— nenhum —</option>${cls().map(c=>`<option value="${esc(c.id)}"${c.id===e.cli?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+  <label>Data<input type="date" name="data" required value="${esc(e.data)}"></label><label>Hora<input type="time" name="hora" value="${esc(e.hora||'')}"></label>
+  <label>Duração<select name="dur">${['','15','30','45','60','90','120','180'].map(x=>`<option value="${x}"${x===String(e.dur||'')?' selected':''}>${x?x+' min':'—'}</option>`).join('')}</select></label>
+  <label>Local ou link<input name="local" value="${esc(e.local||'')}"></label>
+  <label class="w">Anotações<textarea name="notas" rows="3">${esc(e.notas||'')}</textarea></label>
+  <label class="w ck"><input type="checkbox" name="feito"${e.feito?' checked':''}> Concluído</label>
+  <div class="mfoot w">${id?`<button type="button" class="btn del" data-delev="${esc(e.id)}">Excluir</button>`:''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  $('#fe').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),was=!!e.feito;
+    const n={...e,titulo:f.get('titulo').trim(),tipo:f.get('tipo'),cli:f.get('cli'),data:f.get('data'),hora:f.get('hora'),dur:f.get('dur'),local:f.get('local').trim(),notas:f.get('notas').trim(),feito:f.get('feito')==='on'};
+    closeM();await put(n);if(n.feito&&!was&&n.cli)await logHist(n.cli,n.tipo+' concluído: '+n.titulo)}}
+
+function openCliForm(id){const c=id?byId(id):{k:'cli',id:uid('c'),status:'Lead',hist:[]};if(!c)return;
+  const inp=(n,l,t='text',w='')=>`<label class="${w}">${l}<input name="${n}" type="${t}" value="${esc(c[n]||'')}"${n==='nome'?' required':''}></label>`;
+  openM(`<h2>${id?'Editar cliente':'Novo cliente'}</h2><form id="fc" class="f">${inp('nome','Nome','text','w')}${inp('empresa','Empresa')}
+  <label>Status<select name="status">${STATUS.map(s=>`<option${s===c.status?' selected':''}>${s}</option>`).join('')}</select></label>
+  ${inp('tel','Telefone','tel')}${inp('email','E-mail','email')}${inp('origem','Origem (indicação, site…)')}${inp('valor','Valor potencial (R$)','number')}
+  <label class="w">Anotações<textarea name="notas" rows="3">${esc(c.notas||'')}</textarea></label>
+  <div class="mfoot w"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  $('#fc').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),n={...c};
+    for(const k of ['nome','empresa','status','tel','email','origem','valor','notas'])n[k]=String(f.get(k)||'').trim();
+    await put(n);openCli(n.id)}}
+
+function openCli(id){const c=byId(id);if(!c)return closeM();const up=evs().filter(e=>e.cli===id&&!e.feito),H=[...(c.hist||[])].reverse();
+  openM(`<h2>${esc(c.nome)}</h2><p class="sub">${esc([c.empresa,c.status].filter(Boolean).join(' · '))}</p>
+  <dl class="dl">${[['Telefone',c.tel],['E-mail',c.email],['Origem',c.origem],['Valor potencial',brl(c.valor)]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  ${c.notas?`<p class="nt">${esc(c.notas)}</p>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn pri sm" data-new="ret" data-cid="${esc(id)}">Agendar retorno</button><button class="btn sm" data-new="evt" data-cid="${esc(id)}">Novo compromisso</button><button class="btn sm" data-editcli="${esc(id)}">Editar</button></div>
+  <h3>Pendentes <span class="cnt">${up.length}</span></h3>${up.length?up.map(e=>evRow(e,{date:1})).join(''):empty('Nada pendente com este cliente.')}
+  <h3>Histórico</h3><form id="fh" class="hrow"><input name="t" placeholder="Registrar contato: ligação, e-mail, conversa…" required><button class="btn sm">Registrar</button></form>
+  <ul class="hist">${H.length?H.map(h=>`<li><span class="nw">${esc(fShort(h.d))}</span>${esc(h.t)}</li>`).join(''):'<li class="meta">Sem registros ainda.</li>'}</ul>
+  <div class="mfoot"><button type="button" class="btn del" data-delcli="${esc(id)}">Excluir cliente</button><button type="button" class="btn" data-close>Fechar</button></div>`,false);
+  md.dataset.cli=id;
+  $('#fh').onsubmit=async ev=>{ev.preventDefault();const v=String(new FormData(ev.target).get('t')).trim();if(!v)return;await logHist(id,v);openCli(id)}}
+
+function openBk(){const j=JSON.stringify(S.items);
+  openM(`<h2>Backup</h2><p class="sub">Copie e guarde seus dados, ou cole um backup para restaurar.</p><textarea id="bj" rows="5" readonly style="margin-top:12px">${esc(j)}</textarea>
+  <div class="mfoot"><button class="btn" id="cp">Copiar backup</button></div><h3>Restaurar</h3><textarea id="bi" rows="4" placeholder="Cole aqui o conteúdo de um backup" style="margin-top:8px"></textarea>
+  <div class="mfoot"><button class="btn" data-close>Fechar</button><button class="btn pri" id="imp">Importar</button></div>`,false);
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(j);$('#cp').textContent='Copiado'}catch(e){$('#bj').select();$('#cp').textContent='Selecionado: use Ctrl+C'}};
+  $('#imp').onclick=async()=>{let a;try{a=JSON.parse($('#bi').value)}catch(e){a=null}if(!Array.isArray(a)){$('#imp').textContent='Conteúdo inválido';return}
+    let n=0;for(const o of a){if(o&&typeof o.id==='string'&&/^[\w-]{1,60}$/.test(o.id)&&(o.k==='cli'||o.k==='evt')){await put(o);n++}}closeM();note(n+' registros importados.')}}
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ev],[data-cli],[data-snooze],[data-new],[data-chip],[data-wk],[data-close],[data-delev],[data-delcli],[data-editcli],#bk');if(!b)return;const d=b.dataset;
+  if(d.close!==undefined)return closeM();
+  if(b.id==='bk')return openBk();
+  if(d.ev)return openEv(d.ev);
+  if(d.cli)return openCli(d.cli);
+  if(d.snooze)return snooze(d.snooze,Number(d.n));
+  if(d.new){if(d.new==='cli')return openCliForm();const r=d.new==='ret';return openEv(null,{tipo:r?'Retorno':'Reunião',cli:d.cid||'',data:d.date||(r?addD(TODAY(),1):TODAY())})}
+  if(d.chip){S.cf=d.chip;return render()}
+  if(d.wk!==undefined){S.wk=d.wk==='0'?0:S.wk+Number(d.wk);return render()}
+  if(d.editcli)return openCliForm(d.editcli);
+  const del=d.delev||d.delcli;if(del){if(d.arm){closeM();rm(del)}else{d.arm='1';b.textContent='Confirmar exclusão'}}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.done)toggle(t.dataset.done,t.checked);else if(t.id==='tf'){S.tf=t.value;render()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;fillCli()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ov.classList.contains('open'))closeM();else if(ev.key==='Enter'&&ev.target.matches('tr[data-cli]'))openCli(ev.target.dataset.cli)});
+ov.addEventListener('click',ev=>{if(ev.target===ov)closeM()});
+const route=()=>{S.view=location.hash.slice(1)||'hoje';render()};
+window.addEventListener('hashchange',route);
+
+/* ---- Configuração, login e sincronização ---- */
+const CK='meu-crm-config';
+function getCfg(){if(SUPABASE_URL&&SUPABASE_KEY)return {url:SUPABASE_URL,key:SUPABASE_KEY};try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
+const PT={'Invalid login credentials':'E-mail ou senha incorretos.','User already registered':'Este e-mail já tem conta. Use “Entrar”.','Email not confirmed':'Confirme seu e-mail pelo link que o Supabase enviou e tente de novo.','Signups not allowed for this instance':'Novos cadastros estão desativados neste projeto.'};
+const tr=m=>PT[m]||m;
+function screen(html){S.uid=null;$('#bk').hidden=$('#out').hidden=true;$('#main').innerHTML=`<div style="max-width:440px;margin:6vh auto 0">${html}</div>`}
+
+function showSetup(msg){screen(`<h2>Conectar ao Supabase</h2><p class="sub">Cole a URL do projeto e a chave pública (publishable ou anon). Você encontra as duas no painel do Supabase, em Project Settings.</p>
+  <form id="fs" class="f"><label class="w">Project URL<input name="url" required placeholder="https://xxxx.supabase.co"></label><label class="w">Chave pública<input name="key" required placeholder="sb_publishable_… ou eyJ…"></label>
+  ${msg?`<p class="w" style="color:var(--red);margin:0">${esc(msg)}</p>`:''}<div class="mfoot w"><button class="btn pri">Continuar</button></div></form>`);
+  $('#fs').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target),c={url:String(f.get('url')).trim().replace(/\/+$/,''),key:String(f.get('key')).trim()};
+    if(!/^https:\/\/.+/.test(c.url))return showSetup('A URL precisa começar com https://');
+    try{localStorage.setItem(CK,JSON.stringify(c))}catch(e){}start(c)}}
+
+function showLogin(msg){screen(`<h2>Entrar</h2><p class="sub">Use seu e-mail e senha. Na primeira vez, clique em “Criar conta”.</p>
+  <form id="fl" class="f"><label class="w">E-mail<input name="email" type="email" autocomplete="email" required></label><label class="w">Senha<input name="pw" type="password" autocomplete="current-password" minlength="6" required></label>
+  <p class="w" id="lm" style="margin:0;color:var(--red)">${esc(msg||'')}</p>
+  <div class="mfoot w">${SUPABASE_URL?'':'<button type="button" class="btn del" id="rc" style="color:var(--mut)">Trocar projeto</button>'}<button type="button" class="btn" id="su">Criar conta</button><button class="btn pri">Entrar</button></div></form>`);
+  const vals=()=>{const f=new FormData($('#fl'));return {email:String(f.get('email')).trim(),password:String(f.get('pw'))}};
+  const busy=b=>$('#fl').querySelectorAll('button').forEach(x=>x.disabled=b);
+  $('#fl').onsubmit=async ev=>{ev.preventDefault();busy(true);const {error}=await sb.auth.signInWithPassword(vals());busy(false);if(error)$('#lm').textContent=tr(error.message)};
+  $('#su').onclick=async()=>{if(!$('#fl').reportValidity())return;busy(true);const {data,error}=await sb.auth.signUp(vals());busy(false);
+    if(error)$('#lm').textContent=tr(error.message);else if(!data.session){$('#lm').style.color='var(--teal)';$('#lm').textContent='Conta criada. Confirme pelo e-mail que o Supabase enviou e depois clique em Entrar.'}};
+  const rc=$('#rc');if(rc)rc.onclick=()=>{try{localStorage.removeItem(CK)}catch(e){}showSetup()}}
+
+async function onSession(s){if(s&&s.user){if(S.uid===s.user.id)return;S.uid=s.user.id;$('#bk').hidden=$('#out').hidden=false;S.items=[];route();note('Carregando…');await load()}else{S.items=[];showLogin()}}
+
+function start(c){if(!window.supabase||!window.supabase.createClient){screen('<h2>Sem conexão</h2><p class="sub">Não foi possível carregar a biblioteca do Supabase. Verifique sua internet e recarregue a página.</p>');return}
+  try{sb=window.supabase.createClient(c.url,c.key)}catch(e){return showSetup('Dados inválidos: confira a URL e a chave.')}
+  sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onSession(s),0)});
+  sb.auth.getSession().then(({data})=>onSession(data.session))}
+
+$('#out').onclick=async()=>{await sb.auth.signOut()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+setInterval(()=>{if(document.visibilityState==='visible')load()},120000);
+const cfg=getCfg();if(cfg)start(cfg);else showSetup();
+}
+</script></body></html>
