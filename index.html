@@ -43,6 +43,11 @@ h3.bad{color:var(--red);border-color:var(--red)}.cnt{color:var(--mut);font-weigh
 .meta{display:block;color:var(--mut);font-size:14px}.nt{display:block;font-size:14px;margin-top:4px;white-space:pre-wrap}
 .tag{display:inline-block;font-size:12.5px;padding:0 8px;border-radius:99px;background:var(--tbg);color:var(--teal);margin-right:6px;font-weight:500}
 .tag.ret{background:var(--rbg);color:var(--red)}
+.tag.amb{background:light-dark(#fbf1dc,#2d2410);color:var(--amb)}.tag.ok{background:var(--card);color:var(--mut)}
+.ch2{display:grid;gap:8px}.f .opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--rule);border-radius:10px;cursor:pointer;color:var(--ink)}
+.f .opt input{width:20px;min-height:20px;margin-top:2px;accent-color:var(--teal);flex:none}.opt:has(input:checked){border-color:var(--teal);background:var(--tbg)}
+.banner{display:block;background:light-dark(#fbf1dc,#2d2410);color:var(--ink);border-radius:10px;padding:12px 16px;margin:12px 0 0;text-decoration:none}.banner b{color:var(--amb)}
+.ck2{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);cursor:pointer}.ck2 input{width:18px;min-height:18px;accent-color:var(--teal)}
 .acts{grid-column:3;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .day{margin-top:18px}.dh{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--ink);font-weight:600}
 .day.today .dh{color:var(--teal);border-color:var(--teal)}
@@ -92,8 +97,8 @@ td{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule);vertical-align:t
 /* ===== CONFIGURAÇÃO =====
    Cole aqui os dados do seu projeto Supabase (Project Settings → API Keys / Data API).
    Se deixar em branco, a página pede esses dados na primeira vez que abrir. */
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = 'https://ugswrhaivifhuxitueez.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_k-eXpBhaCfINdfeB7Zdm7Q_kgz0wfu0';
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4"></script>
 <header><div class="top"><h1>Meu CRM</h1><div class="row"><span id="note"></span><button class="btn sm" id="bk" hidden>Backup</button><button class="btn sm" id="out" hidden>Sair</button></div></div>
@@ -107,7 +112,7 @@ const STATUS=['Lead','Em negociação','Cliente','Inativo'];
 const CARTEIRAS=['Orleans','Braço do Norte'];
 const SEGMENTOS=['Construtora','Loteadora','Indústria','Comércio','Cooperativa','Fabricante de máquinas','Montador','Empresa de instalação'];
 const CARGOS=['Comprador','Encarregado','Eletricista','Engenheiro','Proprietário','Gerente','Financeiro'];
-const S={items:[],col:null,view:'hoje',wk:0,cf:'Todos',q:'',tf:'Todos',fc:'',fs:'',per:'90',rc:''};
+const S={items:[],col:null,view:'hoje',wk:0,cf:'Todos',q:'',tf:'Todos',fc:'',fs:'',per:'90',rc:'',rq:'',rall:false,cfa:'Todas'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -151,17 +156,46 @@ async function put(o){o=JSON.parse(JSON.stringify(o));o.upd=Date.now();
 async function rm(id){S.items=S.items.filter(x=>x.id!==id);render();
   const {error}=await sb.from(TB).delete().eq('id',id);if(error)note('Não foi possível excluir ('+error.message+').',1)}
 async function logHist(cid,t){const c=byId(cid);if(c)await put({...c,hist:[...(c.hist||[]),{d:TODAY(),t}]})}
-async function toggle(id,on){const e=byId(id);if(!e)return;await put({...e,feito:on});
-  if(on&&e.cli)await logHist(e.cli,e.tipo+' concluído: '+e.titulo);
-  if(md.dataset.cli)openCli(md.dataset.cli)}
+async function toggle(id,on){const e=byId(id);if(!e)return;const back=md.dataset.cli||'';
+  if(on)return askDone(id,back);
+  await put({...e,feito:false,res:'',pend:false});if(back)openCli(back)}
+/* Ao concluir: pergunta se resolveu ou se depende de retorno */
+function askDone(id,back){const e=byId(id);if(!e)return;
+  openM(`<h2>Concluir atividade</h2><p class="sub">${esc(e.titulo)}${e.cli?' · '+esc(cname(e.cli)):''}</p>
+  <form id="fd" class="f"><div class="w ch2"><label class="opt"><input type="radio" name="res" value="ok" checked><span><strong>Concluída</strong><span class="meta">Resolvido, não precisa fazer mais nada.</span></span></label>
+  <label class="opt"><input type="radio" name="res" value="ret"><span><strong>Depende de retorno</strong><span class="meta">Vai para a aba Retornos, para você definir o próximo passo e quando.</span></span></label></div>
+  <label class="w">O que aconteceu? (opcional)<textarea name="obs" rows="3" placeholder="Ex.: enviei o orçamento, o engenheiro vai analisar">${esc(e.obs||'')}</textarea></label>
+  <div class="mfoot w"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Confirmar</button></div></form>`,false);
+  md.dataset.back=back||'';
+  $('#fd').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),res=f.get('res'),obs=String(f.get('obs')||'').trim();
+    closeM();await put({...byId(id),feito:true,res,obs,pend:res==='ret',doneEm:TODAY()});
+    if(e.cli)await logHist(e.cli,e.tipo+(res==='ret'?' concluído, depende de retorno: ':' concluído: ')+e.titulo+(obs?' ('+obs+')':''));
+    if(res==='ret')note('Enviado para Retornos → “Dependem de retorno”.');
+    if(back)openCli(back)}}
+/* Define o próximo passo de uma atividade que depende de retorno e cria a tarefa na agenda */
+function openPlan(id,back){const e=byId(id);if(!e)return;
+  openM(`<h2>Definir retorno</h2><p class="sub">${esc(e.titulo)} · ${esc(fShort(e.data))}${e.cli?' · '+esc(cname(e.cli)):''}</p>${e.obs?`<p class="nt" style="margin:10px 0 0">${esc(e.obs)}</p>`:''}
+  <form id="fp" class="f"><label class="w">O que preciso fazer<input name="titulo" required placeholder="Ex.: Ligar para saber se aprovaram o orçamento"></label>
+  <label>Quando<input type="date" name="data" required value="${addD(TODAY(),3)}"></label><label>Hora<input type="time" name="hora"></label>
+  <label>Tipo<select name="tipo">${opts(TIPOS,'Retorno')}</select></label><span></span>
+  <label class="w">Anotações<textarea name="notas" rows="2"></textarea></label>
+  <div class="mfoot w"><button type="button" class="btn del" data-drop="${esc(id)}" style="color:var(--mut)">Não precisa mais</button><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Criar na agenda</button></div></form>`);
+  md.dataset.back=back||'';
+  $('#fp').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),nid=uid('e');
+    const n={k:'evt',id:nid,titulo:String(f.get('titulo')).trim(),tipo:f.get('tipo'),data:f.get('data'),hora:f.get('hora'),dur:'',cli:e.cli||'',local:'',notas:String(f.get('notas')||'').trim(),feito:false,orig:id};
+    closeM();await put(n);await put({...byId(id),pend:false,seg:nid});
+    if(e.cli)await logHist(e.cli,'Retorno agendado para '+fShort(n.data)+': '+n.titulo);
+    note('Tarefa criada na agenda para '+fShort(n.data)+'.');if(back)openCli(back)}}
 async function snooze(id,n){const e=byId(id);if(!e)return;const t=TODAY();await put({...e,data:addD(e.data<t?t:e.data,n)})}
 
 function evRow(e,o={}){const t=TODAY(),late=!e.feito&&e.data<t;
-  const meta=[o.date&&e.hora?e.hora:'',e.cli?cname(e.cli):'',e.local||'',e.dur?e.dur+' min':''].filter(Boolean).map(esc).join(' · ');
+  const meta=[o.date&&e.hora?e.hora:'',o.nocli?'':(e.cli?cname(e.cli):''),e.local||'',e.dur?e.dur+' min':''].filter(Boolean).map(esc).join(' · ');
+  const og=e.orig&&byId(e.orig),sg=e.seg&&byId(e.seg);
+  const badge=e.feito&&e.res==='ret'?(e.pend?'<span class="tag amb">Aguardando definição</span>':'<span class="tag ok">Retorno agendado'+(sg?' p/ '+esc(fShort(sg.data)):'')+'</span>'):'';
   return `<div class="ev${e.feito?' done':''}${late?' late':''}"><div class="t">${esc(o.date?fShort(e.data):(e.hora||'Dia'))}</div>
   <input type="checkbox" class="chk" data-done="${esc(e.id)}"${e.feito?' checked':''} aria-label="Marcar como concluído">
-  <button class="bd" data-ev="${esc(e.id)}"><span class="ti">${esc(e.titulo)}</span><span class="meta"><span class="tag${e.tipo==='Retorno'?' ret':''}">${esc(e.tipo)}</span>${meta}</span>${e.notas?`<span class="nt">${esc(e.notas)}</span>`:''}</button>
-  ${o.acts&&!e.feito?`<div class="acts"><button class="btn sm" data-snooze="${esc(e.id)}" data-n="1">Adiar 1 dia</button><button class="btn sm" data-snooze="${esc(e.id)}" data-n="7">Adiar 1 semana</button></div>`:''}</div>`}
+  <button class="bd" data-ev="${esc(e.id)}"><span class="ti">${esc(e.titulo)}</span><span class="meta"><span class="tag${e.tipo==='Retorno'?' ret':''}">${esc(e.tipo)}</span>${badge}${meta}</span>${og?`<span class="meta">Retorno de: ${esc(og.titulo)} (${esc(fShort(og.data))})</span>`:''}${e.feito&&e.obs?`<span class="nt">${esc(e.obs)}</span>`:''}${e.notas?`<span class="nt">${esc(e.notas)}</span>`:''}</button>
+  ${e.feito&&e.pend?`<div class="acts"><button class="btn pri sm" data-plan="${esc(e.id)}">Definir retorno</button></div>`:''}${o.acts&&!e.feito?`<div class="acts"><button class="btn sm" data-snooze="${esc(e.id)}" data-n="1">Adiar 1 dia</button><button class="btn sm" data-snooze="${esc(e.id)}" data-n="7">Adiar 1 semana</button></div>`:''}</div>`}
 const empty=m=>`<div class="empty">${m}</div>`;
 
 function vHoje(){const t=TODAY(),E=evs(),late=E.filter(e=>!e.feito&&e.data<t),hj=E.filter(e=>e.data===t),nx=E.filter(e=>!e.feito&&e.data>t&&e.data<=addD(t,7));
@@ -169,6 +203,7 @@ function vHoje(){const t=TODAY(),E=evs(),late=E.filter(e=>!e.feito&&e.data<t),hj
   return `<div class="toolbar"><div><h2>${esc(fDay(t))}</h2><p class="sub">${pend?`Você tem ${pend} ${pend>1?'itens pendentes':'item pendente'} hoje.`:'Nada pendente para hoje.'}</p></div>
   <div class="row"><button class="btn pri" data-new="evt">Novo compromisso</button><button class="btn" data-new="ret">Agendar retorno</button><button class="btn" data-new="cli">Novo cliente</button></div></div>
   <div class="stats"><div class="stat${late.length?' bad':''}"><b>${late.length}</b><span>atrasados</span></div><div class="stat"><b>${pend}</b><span>pendentes hoje</span></div><div class="stat"><b>${nx.length}</b><span>nos próximos 7 dias</span></div><div class="stat"><b>${ativos}</b><span>clientes ativos</span></div></div>
+  ${(()=>{const np=E.filter(e=>e.pend).length;return np?`<a class="banner" href="#retornos"><b>${np} ${np>1?'atividades dependem':'atividade depende'} de retorno</b> e ${np>1?'aguardam':'aguarda'} você definir o próximo passo. Abrir Retornos →</a>`:''})()}
   ${S.items.length?'':`<div class="welcome"><strong>Comece por aqui.</strong> Cadastre seus clientes e depois agende compromissos e retornos ligados a eles. Tudo que você concluir fica registrado no histórico do cliente. Já usava a versão no Claude? Lá, clique em Backup, copie, e cole aqui em Backup → Restaurar.</div>`}
   <div class="cols"><section>${late.length?`<h3 class="bad">Atrasados <span class="cnt">${late.length}</span></h3>${late.map(e=>evRow(e,{date:1,acts:1})).join('')}`:''}
   <h3>Hoje</h3>${hj.length?hj.map(e=>evRow(e,{acts:e.tipo==='Retorno'})).join(''):empty('Nada agendado para hoje.')}</section>
@@ -182,8 +217,16 @@ function vAgenda(){const t=TODAY(),dow=(new Date(t+'T12:00:00').getDay()+6)%7,st
 
 function vRet(){const t=TODAY(),R=evs().filter(e=>e.tipo==='Retorno'),late=R.filter(e=>!e.feito&&e.data<t),hj=R.filter(e=>!e.feito&&e.data===t),nx=R.filter(e=>!e.feito&&e.data>t),dn=R.filter(e=>e.feito).reverse().slice(0,15);
   const sec=(h,L,o,m,bad)=>`<h3${bad&&L.length?' class="bad"':''}>${h} <span class="cnt">${L.length}</span></h3>${L.length?L.map(e=>evRow(e,o)).join(''):empty(m)}`;
+  const np=evs().filter(e=>e.pend).length;
   return `<div class="toolbar"><div><h2>Retornos</h2><p class="sub">Quem você precisa contatar de volta, e quando.</p></div><button class="btn pri" data-new="ret">Agendar retorno</button></div>
+  <h3${np?' style="color:var(--amb);border-color:var(--amb)"':''}>Dependem de retorno <span class="cnt">${np} aguardando definição</span></h3>
+  <p class="sub" style="margin:0 0 10px">Atividades concluídas que ainda esperam um próximo passo. Clique em “Definir retorno” para anotar o que fazer e quando: a tarefa vai para a agenda.</p>
+  <div class="flt"><input id="rq" type="search" placeholder="Buscar por cliente, atividade ou anotação" value="${esc(S.rq)}" style="max-width:420px"><label class="ck2"><input type="checkbox" id="rall"${S.rall?' checked':''}> Mostrar também os já agendados</label></div>
+  <div id="rql"></div>
   ${sec('Atrasados',late,{date:1,acts:1},'Nenhum retorno atrasado.',1)}${sec('Hoje',hj,{acts:1},'Nenhum retorno para hoje.')}${sec('Próximos',nx,{date:1,acts:1},'Nenhum retorno agendado.')}${dn.length?sec('Concluídos recentemente',dn,{date:1},''):''}`}
+function fillRq(){const el=$('#rql');if(!el)return;const q=S.rq.toLowerCase();
+  const L=evs().filter(e=>e.res==='ret'&&(S.rall||e.pend)&&(!q||[e.titulo,e.obs,e.notas,cname(e.cli)].join(' ').toLowerCase().includes(q))).reverse();
+  el.innerHTML=L.length?L.map(e=>evRow(e,{date:1})).join(''):empty(q?'Nada encontrado com essa busca.':'Nenhuma atividade aguardando definição de retorno.')}
 
 function vCli(){const C=cls(),cnt=s=>s==='Todos'?C.length:C.filter(c=>c.status===s).length;
   return `<div class="toolbar"><h2>Clientes</h2><button class="btn pri" data-new="cli">Novo cliente</button></div>
@@ -230,12 +273,12 @@ function vRel(){const t=TODAY(),ini=S.per==='ano'?t.slice(0,4)+'-01-01':S.per===
 const VIEWS={hoje:vHoje,agenda:vAgenda,retornos:vRet,clientes:vCli,relatorios:vRel};
 function render(){if(!S.uid)return;const v=VIEWS[S.view]?S.view:'hoje',t=TODAY();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  $('#nr').textContent=evs().filter(e=>!e.feito&&e.data<=t&&e.tipo==='Retorno').length||'';
-  const f=document.activeElement&&document.activeElement.id==='q';
-  $('#main').innerHTML=VIEWS[v]();if(v==='clientes'){fillCli();if(f){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+  $('#nr').textContent=evs().filter(e=>(!e.feito&&e.data<=t&&e.tipo==='Retorno')||e.pend).length||'';
+  const ae=document.activeElement&&document.activeElement.id,f=ae==='q'||ae==='rq';
+  $('#main').innerHTML=VIEWS[v]();if(v==='clientes')fillCli();if(v==='retornos')fillRq();if(f){const q=$('#'+ae);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
-function openM(html,focus=true){md.dataset.cli='';md.innerHTML=html;ov.classList.add('open');if(focus){const f=md.querySelector('input:not([type=checkbox]),select,textarea');f&&f.focus()}}
-function closeM(){ov.classList.remove('open');md.innerHTML='';md.dataset.cli=''}
+function openM(html,focus=true){md.dataset.cli='';md.dataset.back='';md.innerHTML=html;ov.classList.add('open');if(focus){const f=md.querySelector('input:not([type=checkbox]),select,textarea');f&&f.focus()}}
+function closeM(){ov.classList.remove('open');md.innerHTML='';md.dataset.cli='';md.dataset.back=''}
 
 function openEv(id,pre={}){const e=id?byId(id):{k:'evt',id:uid('e'),tipo:'Reunião',data:TODAY(),hora:'',dur:'',feito:false,...pre};if(!e)return;const ret=e.tipo==='Retorno';
   openM(`<h2>${id?'Editar compromisso':ret?'Agendar retorno':'Novo compromisso'}</h2><form id="fe" class="f">
@@ -246,11 +289,15 @@ function openEv(id,pre={}){const e=id?byId(id):{k:'evt',id:uid('e'),tipo:'Reuni�
   <label>Duração<select name="dur">${['','15','30','45','60','90','120','180'].map(x=>`<option value="${x}"${x===String(e.dur||'')?' selected':''}>${x?x+' min':'—'}</option>`).join('')}</select></label>
   <label>Local ou link<input name="local" value="${esc(e.local||'')}"></label>
   <label class="w">Anotações<textarea name="notas" rows="3">${esc(e.notas||'')}</textarea></label>
+  ${e.orig&&byId(e.orig)?`<p class="w meta" style="margin:0">Retorno de: <button type="button" class="add" style="min-height:0;margin:0" data-ev="${esc(e.orig)}">${esc(byId(e.orig).titulo)} (${esc(fShort(byId(e.orig).data))})</button></p>`:''}
+  ${e.feito?`<label class="w">Resultado<select name="res"><option value="ok"${e.res!=='ret'?' selected':''}>Concluída</option><option value="ret"${e.res==='ret'?' selected':''}>Depende de retorno</option></select></label><label class="w">O que aconteceu<textarea name="obs" rows="2">${esc(e.obs||'')}</textarea></label>`:''}
   <label class="w ck"><input type="checkbox" name="feito"${e.feito?' checked':''}> Concluído</label>
   <div class="mfoot w">${id?`<button type="button" class="btn del" data-delev="${esc(e.id)}">Excluir</button>`:''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
-  $('#fe').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),was=!!e.feito;
-    const n={...e,titulo:f.get('titulo').trim(),tipo:f.get('tipo'),cli:f.get('cli'),data:f.get('data'),hora:f.get('hora'),dur:f.get('dur'),local:f.get('local').trim(),notas:f.get('notas').trim(),feito:f.get('feito')==='on'};
-    closeM();await put(n);if(n.feito&&!was&&n.cli)await logHist(n.cli,n.tipo+' concluído: '+n.titulo)}}
+  $('#fe').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target),was=!!e.feito,now=f.get('feito')==='on';
+    const n={...e,titulo:f.get('titulo').trim(),tipo:f.get('tipo'),cli:f.get('cli'),data:f.get('data'),hora:f.get('hora'),dur:f.get('dur'),local:f.get('local').trim(),notas:f.get('notas').trim(),feito:was&&now};
+    if(was&&now){const r=f.get('res');n.obs=String(f.get('obs')||'').trim();if(r!==e.res){n.res=r;n.pend=r==='ret'&&!e.seg}}
+    if(was&&!now){n.res='';n.pend=false}
+    closeM();await put(n);if(now&&!was)askDone(n.id)}}
 
 function ctRow(k={}){return `<div class="cgrid ctr"><label>Nome<input name="cn" value="${esc(k.nome||'')}"></label><label>Função<input name="cc" list="dlc" value="${esc(k.cargo||'')}" placeholder="Comprador, engenheiro…"></label>
   <label>Telefone<input name="ct" type="tel" value="${esc(k.tel||'')}"></label><label>E-mail<input name="ce" type="email" value="${esc(k.email||'')}"></label><button type="button" class="btn x" data-rmct aria-label="Remover contato">×</button></div>`}
@@ -273,13 +320,18 @@ function openCliForm(id){const c=id?byId(id):{k:'cli',v:2,id:uid('c'),status:'Le
     n.contatos=[...md.querySelectorAll('.ctr')].map(r=>{const g=s=>r.querySelector(`[name=${s}]`).value.trim();return {nome:g('cn'),cargo:g('cc'),tel:g('ct'),email:g('ce')}}).filter(x=>x.nome||x.tel||x.email);
     await put(n);openCli(n.id)}}
 
-function openCli(id){const c=byId(id);if(!c)return closeM();const up=evs().filter(e=>e.cli===id&&!e.feito),H=[...(c.hist||[])].reverse(),K=c.contatos||[];
+function openCli(id){const c=byId(id);if(!c)return closeM();const H=[...(c.hist||[])].reverse(),K=c.contatos||[],t=TODAY();
+  const A=evs().filter(e=>e.cli===id),FA={'Todas':()=>true,'Pendentes':e=>!e.feito,'Aguardando retorno':e=>e.pend,'Concluídas':e=>e.feito};
+  if(md.dataset.cli!==id||!FA[S.cfa])S.cfa='Todas';const fa=FA[S.cfa]||FA['Todas'];
+  const pend=A.filter(e=>!e.feito),rest=A.filter(e=>e.feito).reverse(),AL=[...pend,...rest].filter(fa);
   openM(`<h2>${esc(c.nome)}</h2><p class="sub">${esc([c.segmento,c.carteira?'Carteira '+c.carteira:'',c.status].filter(Boolean).join(' · '))}</p>
   <dl class="dl">${[['Endereço',c.endereco],['Origem',c.origem]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
   ${c.notas?`<p class="nt">${esc(c.notas)}</p>`:''}
   <h3>Contatos <span class="cnt">${K.length}</span></h3>${K.length?`<ul class="hist">${K.map(k=>`<li><strong>${esc(k.nome||'Sem nome')}</strong>${k.cargo?` · ${esc(k.cargo)}`:''}<span class="meta">${esc([k.tel,k.email].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`:empty('Nenhum contato cadastrado. Use “Editar” para adicionar.')}
   <div class="row" style="margin-top:16px"><button class="btn pri sm" data-new="ret" data-cid="${esc(id)}">Agendar retorno</button><button class="btn sm" data-new="evt" data-cid="${esc(id)}">Novo compromisso</button><button class="btn sm" data-editcli="${esc(id)}">Editar</button></div>
-  <h3>Pendentes <span class="cnt">${up.length}</span></h3>${up.length?up.map(e=>evRow(e,{date:1})).join(''):empty('Nada pendente com este cliente.')}
+  <h3>Atividades <span class="cnt">${A.length}</span></h3>
+  <div class="chips" style="margin:10px 0 4px">${Object.keys(FA).map(k=>`<button class="chip${S.cfa===k?' on':''}" data-cfa="${k}">${k} · ${A.filter(FA[k]).length}</button>`).join('')}</div>
+  ${AL.length?AL.map(e=>evRow(e,{date:1,nocli:1})).join(''):empty(A.length?'Nenhuma atividade neste filtro.':'Nenhuma atividade com este cliente ainda.')}
   <h3>Histórico</h3><form id="fh" class="hrow"><input name="t" placeholder="Registrar contato: ligação, e-mail, conversa…" required><button class="btn sm">Registrar</button></form>
   <ul class="hist">${H.length?H.map(h=>`<li><span class="nw">${esc(fShort(h.d))}</span>${esc(h.t)}</li>`).join(''):'<li class="meta">Sem registros ainda.</li>'}</ul>
   <div class="mfoot"><button type="button" class="btn del" data-delcli="${esc(id)}">Excluir cliente</button><button type="button" class="btn" data-close>Fechar</button></div>`,false);
@@ -294,8 +346,11 @@ function openBk(){const j=JSON.stringify(S.items);
   $('#imp').onclick=async()=>{let a;try{a=JSON.parse($('#bi').value)}catch(e){a=null}if(!Array.isArray(a)){$('#imp').textContent='Conteúdo inválido';return}
     let n=0;for(const o of a){if(o&&typeof o.id==='string'&&/^[\w-]{1,60}$/.test(o.id)&&(o.k==='cli'||o.k==='evt')){await put(migr(o)||o);n++}}closeM();note(n+' registros importados.')}}
 
-document.addEventListener('click',ev=>{const rmct=ev.target.closest('[data-rmct]');if(rmct){rmct.closest('.ctr').remove();return}const b=ev.target.closest('[data-ev],[data-cli],[data-snooze],[data-new],[data-chip],[data-wk],[data-close],[data-delev],[data-delcli],[data-editcli],#bk');if(!b)return;const d=b.dataset;
-  if(d.close!==undefined)return closeM();
+document.addEventListener('click',ev=>{const rmct=ev.target.closest('[data-rmct]');if(rmct){rmct.closest('.ctr').remove();return}const b=ev.target.closest('[data-ev],[data-cli],[data-snooze],[data-new],[data-chip],[data-wk],[data-close],[data-delev],[data-delcli],[data-editcli],[data-plan],[data-drop],[data-cfa],#bk');if(!b)return;const d=b.dataset;
+  if(d.close!==undefined){const bk=md.dataset.back;closeM();render();if(bk)openCli(bk);return}
+  if(d.plan)return openPlan(d.plan,md.dataset.cli||'');
+  if(d.cfa){S.cfa=d.cfa;return openCli(md.dataset.cli)}
+  if(d.drop){const e=byId(d.drop),bk=md.dataset.back;closeM();if(e){put({...e,pend:false,res:'ok'});note('Marcado como resolvido.')}if(bk)openCli(bk);return}
   if(b.id==='bk')return openBk();
   if(d.ev)return openEv(d.ev);
   if(d.cli)return openCli(d.cli);
@@ -305,8 +360,8 @@ document.addEventListener('click',ev=>{const rmct=ev.target.closest('[data-rmct]
   if(d.wk!==undefined){S.wk=d.wk==='0'?0:S.wk+Number(d.wk);return render()}
   if(d.editcli)return openCliForm(d.editcli);
   const del=d.delev||d.delcli;if(del){if(d.arm){closeM();rm(del)}else{d.arm='1';b.textContent='Confirmar exclusão'}}});
-document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.done)toggle(t.dataset.done,t.checked);else if(t.id==='tf'){S.tf=t.value;render()}else if(t.id==='fcart'){S.fc=t.value;render()}else if(t.id==='fseg'){S.fs=t.value;render()}else if(['per','rc'].includes(t.id)){S[t.id]=t.value;render()}});
-document.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;fillCli()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.done)toggle(t.dataset.done,t.checked);else if(t.id==='tf'){S.tf=t.value;render()}else if(t.id==='rall'){S.rall=t.checked;fillRq()}else if(t.id==='fcart'){S.fc=t.value;render()}else if(t.id==='fseg'){S.fs=t.value;render()}else if(['per','rc'].includes(t.id)){S[t.id]=t.value;render()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;fillCli()}else if(ev.target.id==='rq'){S.rq=ev.target.value;fillRq()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ov.classList.contains('open'))closeM();else if(ev.key==='Enter'&&ev.target.matches('tr[data-cli]'))openCli(ev.target.dataset.cli)});
 ov.addEventListener('click',ev=>{if(ev.target===ov)closeM()});
 const route=()=>{S.view=location.hash.slice(1)||'hoje';render()};
